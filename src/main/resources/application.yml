@@ -1,0 +1,92 @@
+spring:
+  application:
+    name: preschool-management-system
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/preschool_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: preschool_user
+    password: 1234
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        use_sql_comments: true
+
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 1500MB
+
+
+  jackson:
+    default-property-inclusion: NON_NULL
+    serialization:
+      INDENT_OUTPUT: true
+
+  mail:
+    host: ${SMTP_HOST:smtp.gmail.com}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:kids26paradise@gmail.com}
+    password: ${SMTP_PASSWORD:uzawrtnnpcvavdrw}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+    protocol: smtp
+    default-encoding: UTF-8
+
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    context-path: /api
+  compression:
+    enabled: true
+    min-response-size: 1024
+
+app:
+  parent-login-url: ${PARENT_LOGIN_URL:http://localhost:5173/login}
+  security:
+    jwt:
+      secret: ${JWT_SECRET:your-secret-key-change-this-in-production}
+      expiration: 86400000
+      refresh-token-expiration: 604800000
+
+logging:
+  level:
+    root: INFO
+    com.preschool.management: DEBUG
+    org.springframework.web: INFO
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %logger{36} - %msg%n"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+  metrics:
+    export:
+      simple:
+        enabled: true

@@ -1,0 +1,53 @@
+# Liquibase Changelog - Initial Schema
+# This file contains the initial database schema for the Preschool Management System
+# 
+# Naming Convention:
+# - Files are numbered sequentially: 001-, 002-, 003-, etc.
+# - Each changeSet should have a unique id: cs-001-001, cs-001-002, etc.
+# - Format: cs-{changelogNumber}-{changeSetNumber}
+#
+# Example structure for your first migration:
+#
+# databaseChangeLog:
+#   changeSet:
+#     - id: cs-001-001
+#       author: dev-team
+#       changes:
+#         - createTable:
+#             tableName: students
+#             columns:
+#               - column:
+#                   name: id
+#                   type: BIGINT
+#                   autoIncrement: true
+#                   constraints:
+#                     primaryKey: true
+#                     nullable: false
+#               - column:
+#                   name: first_name
+#                   type: VARCHAR(100)
+#                   constraints:
+#                     nullable: false
+#               - column:
+#                   name: email
+#                   type: VARCHAR(255)
+#               - column:
+#                   name: created_at
+#                   type: TIMESTAMP
+#                   defaultValueDate: now()
+#               - column:
+#                   name: updated_at
+#                   type: TIMESTAMP
+#                   defaultValueDate: now()
+
+databaseChangeLog:
+  # Add your changeSets here
+  # Example:
+  # changeSet:
+  #   - id: cs-001-001
+  #     author: dev-team
+  #     comment: "Create students table"
+  #     changes:
+  #       - createTable:
+  #           tableName: students
+  #           columns: ...
