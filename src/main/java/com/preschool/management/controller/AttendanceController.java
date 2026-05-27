@@ -23,9 +23,12 @@ public class AttendanceController {
     }
 
     @PostMapping("/scan")
-    public ResponseEntity<?> scanAttendance(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<?> scanAttendance(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "minScore", required = false) Double minScore
+    ) {
         try {
-            return ResponseEntity.ok(attendanceService.scanAndMarkAttendance(file));
+            return ResponseEntity.ok(attendanceService.scanAndMarkAttendance(file, minScore));
         } catch (Exception e) {
             return ResponseEntity.internalServerError()
                     .body(java.util.Map.of("success", false, "message", e.getMessage()));

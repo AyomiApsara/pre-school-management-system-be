@@ -60,65 +60,91 @@ public class AttendanceService {
         this.parentCredentialEmailService = parentCredentialEmailService;
     }
 
-    public Map<String, Object> scanAndMarkAttendance(MultipartFile file) throws Exception {
-        AiRecognitionResponse aiResponse = aiService.recognizeStudent(file);
+    public Map<String, Object> scanAndMarkAttendance(MultipartFile file, Double minScore) throws Exception {
+        LOGGER.info("Frame received for attendance scan: name={}, size={}, contentType={}",
+                file.getOriginalFilename(), file.getSize(), file.getContentType());
+
+        double threshold = (minScore != null) ? minScore : 0.5;
+
+        var matches = aiService.recognizeStudents(file);
+        LOGGER.info("AI returned {} matches for attendance scan", matches.size());
 
         Map<String, Object> response = new HashMap<>();
+        java.util.List<Map<String, Object>> results = new java.util.ArrayList<>();
 
-        if (aiResponse.getRecognized() == null || !aiResponse.getRecognized()) {
-            response.put("success", false);
-            response.put("matched", false);
-            response.put("message", "No matching student found");
-            response.put("confidence", aiResponse.getScore());
-            return response;
-        }
-
-        Optional<Student> studentOptional = studentRepository.findByStudentCode(aiResponse.getStudentId());
-
-        if (studentOptional.isEmpty()) {
-            response.put("success", false);
-            response.put("message", "Matched student not found in system");
-            return response;
-        }
-
-        Student student = studentOptional.get();
         LocalDate today = LocalDate.now();
 
-        Optional<Attendance> existingAttendance =
-                attendanceRepository.findByStudentAndAttendanceDate(student, today);
+        for (var match : matches) {
+            Map<String, Object> r = new HashMap<>();
+            r.put("recognized", match.getRecognized());
+            r.put("confidence", match.getScore());
 
-        if (existingAttendance.isPresent()) {
-            response.put("success", true);
-            response.put("matched", true);
-            response.put("studentCode", student.getStudentCode());
-            response.put("studentName", student.getFullName());
-            response.put("confidence", aiResponse.getScore());
-            response.put("attendance", "already_marked");
-            response.put("emailSent", false);
-            response.put("emailMessage", "Attendance already existed, so no notification was sent");
-            return response;
+            if (match.getRecognized() == null || !match.getRecognized()) {
+                r.put("matched", false);
+                r.put("message", "No student detected");
+                results.add(r);
+                continue;
+            }
+
+            if (match.getScore() == null || match.getScore() < threshold) {
+                r.put("matched", false);
+                r.put("message", "Low confidence");
+                r.put("threshold", threshold);
+                results.add(r);
+                continue;
+            }
+
+            Optional<Student> studentOptional = studentRepository.findByStudentCode(match.getStudentId());
+            if (studentOptional.isEmpty()) {
+                r.put("matched", false);
+                r.put("message", "Matched student not found in system");
+                results.add(r);
+                continue;
+            }
+
+            Student student = studentOptional.get();
+
+            Optional<Attendance> existingAttendance =
+                    attendanceRepository.findByStudentAndAttendanceDate(student, today);
+
+            r.put("studentCode", student.getStudentCode());
+            r.put("studentName", student.getFullName());
+            r.put("confidence", match.getScore());
+
+            if (existingAttendance.isPresent()) {
+                r.put("matched", true);
+                r.put("attendance", "already_marked");
+                r.put("status", existingAttendance.get().getStatus());
+                r.put("markedTime", existingAttendance.get().getAttendanceTime());
+                r.put("emailSent", false);
+                r.put("emailMessage", "Attendance already existed, so no notification was sent");
+                results.add(r);
+                continue;
+            }
+
+            Attendance attendance = new Attendance();
+            attendance.setStudent(student);
+            attendance.setAttendanceDate(today);
+            attendance.setAttendanceTime(LocalTime.now().withNano(0));
+            attendance.setStatus("PRESENT");
+            attendance.setRecognitionScore(match.getScore());
+            attendance.setMarkedBy("FACE_RECOGNITION");
+
+            attendanceRepository.save(attendance);
+            LOGGER.info("Attendance marked for studentCode={} at {}", student.getStudentCode(), attendance.getAttendanceTime());
+            var notificationResult = notifyParentIfPresent(attendance);
+
+            r.put("matched", true);
+            r.put("attendance", "marked");
+            r.put("status", attendance.getStatus());
+            r.put("markedTime", attendance.getAttendanceTime());
+            r.put("emailSent", notificationResult.sent());
+            r.put("emailMessage", notificationResult.message());
+            results.add(r);
         }
 
-        Attendance attendance = new Attendance();
-        attendance.setStudent(student);
-        attendance.setAttendanceDate(today);
-        attendance.setAttendanceTime(LocalTime.now().withNano(0));
-        attendance.setStatus("PRESENT");
-        attendance.setRecognitionScore(aiResponse.getScore());
-        attendance.setMarkedBy("FACE_RECOGNITION");
-
-        attendanceRepository.save(attendance);
-        var notificationResult = notifyParentIfPresent(attendance);
-
         response.put("success", true);
-        response.put("matched", true);
-        response.put("studentCode", student.getStudentCode());
-        response.put("studentName", student.getFullName());
-        response.put("confidence", aiResponse.getScore());
-        response.put("attendance", "marked");
-        response.put("emailSent", notificationResult.sent());
-        response.put("emailMessage", notificationResult.message());
-
+        response.put("results", results);
         return response;
     }
 
