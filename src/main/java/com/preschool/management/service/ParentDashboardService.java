@@ -1,5 +1,6 @@
 package com.preschool.management.service;
 
+import com.preschool.management.dto.DailyTaskResponse;
 import com.preschool.management.dto.ParentAttendanceTodayResponse;
 import com.preschool.management.dto.ParentChildResponse;
 import com.preschool.management.entity.Attendance;
@@ -30,13 +31,16 @@ public class ParentDashboardService {
     private final UserRepository userRepository;
     private final AttendanceRepository attendanceRepository;
     private final StudentFaceImageRepository studentFaceImageRepository;
+    private final DailyTaskService dailyTaskService;
 
     public ParentDashboardService(UserRepository userRepository,
                                   AttendanceRepository attendanceRepository,
-                                  StudentFaceImageRepository studentFaceImageRepository) {
+                                  StudentFaceImageRepository studentFaceImageRepository,
+                                  DailyTaskService dailyTaskService) {
         this.userRepository = userRepository;
         this.attendanceRepository = attendanceRepository;
         this.studentFaceImageRepository = studentFaceImageRepository;
+        this.dailyTaskService = dailyTaskService;
     }
 
     public ParentChildResponse getChildProfile(String username, HttpServletRequest request) {
@@ -75,6 +79,10 @@ public class ParentDashboardService {
         response.setMarkedTime(attendance.getAttendanceTime() != null ? attendance.getAttendanceTime().format(TIME_FORMATTER) : null);
         response.setMarkedBy(attendance.getMarkedBy());
         return response;
+    }
+
+    public DailyTaskResponse getLatestDailyTask(String username) {
+        return dailyTaskService.getLatestParentDailyTask(username).orElse(null);
     }
 
     private User resolveParentUser(String username) {
