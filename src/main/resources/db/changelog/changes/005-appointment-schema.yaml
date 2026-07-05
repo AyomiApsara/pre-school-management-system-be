@@ -1,0 +1,112 @@
+databaseChangeLog:
+  - changeSet:
+      id: cs-005-001
+      author: codex
+      preConditions:
+        onFail: MARK_RAN
+        not:
+          tableExists:
+            tableName: appointments
+      changes:
+        - createTable:
+            tableName: appointments
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: title
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: description
+                  type: TEXT
+              - column:
+                  name: appointment_date
+                  type: DATE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: appointment_time
+                  type: TIME
+                  constraints:
+                    nullable: false
+              - column:
+                  name: requester_user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: recipient_user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: requester_role
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: recipient_role
+                  type: VARCHAR(32)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(32)
+                  defaultValue: PENDING
+                  constraints:
+                    nullable: false
+              - column:
+                  name: response_message
+                  type: TEXT
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: appointments
+            baseColumnNames: requester_user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_appointments_requester_user
+
+        - addForeignKeyConstraint:
+            baseTableName: appointments
+            baseColumnNames: recipient_user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_appointments_recipient_user
+
+        - createIndex:
+            tableName: appointments
+            indexName: idx_appointments_requester_user
+            columns:
+              - column:
+                  name: requester_user_id
+
+        - createIndex:
+            tableName: appointments
+            indexName: idx_appointments_recipient_user
+            columns:
+              - column:
+                  name: recipient_user_id
+
+        - createIndex:
+            tableName: appointments
+            indexName: idx_appointments_status
+            columns:
+              - column:
+                  name: status
