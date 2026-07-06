@@ -12,5 +12,6 @@ public interface TeacherRepository extends JpaRepository<Teacher, Long> {
     Optional<Teacher> findByEmail(String email);
     Optional<Teacher> findByUser(User user);
     Optional<Teacher> findByUser_Username(String username);
+    Optional<Teacher> findFirstByClassRoom_IdAndActiveTrueOrderByIdAsc(Long classRoomId);
     boolean existsByEmail(String email);
 }

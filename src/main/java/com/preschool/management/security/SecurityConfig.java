@@ -38,6 +38,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                     .requestMatchers("/auth/login", "/api/auth/login", "/test/**", "/error").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/students/*/profile").hasAnyRole("ADMIN", "TEACHER")
                     .requestMatchers("/students/**").hasRole("ADMIN")
                         .requestMatchers("/admin/teachers/**").hasRole("ADMIN")
                         .requestMatchers("/teacher/attendance/**").hasRole("TEACHER")
